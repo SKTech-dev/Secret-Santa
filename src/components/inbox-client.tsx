@@ -40,7 +40,7 @@ import {
   canShareFilesNatively,
   downloadStatusCardBlob,
   renderAnimatedInviteStatus,
-  renderElementToPngBlob,
+  renderRevealStatusPng,
   shareCachedStatusFile,
   shareOrDownloadStatusCard,
 } from "@/lib/status-card";
@@ -48,7 +48,6 @@ import {
   cn,
   copyToClipboard,
   fireFestiveConfetti,
-  getPublicShareBase,
   getPublicShareDisplay,
   getPublicShareUrl,
   pluralize,
@@ -59,7 +58,6 @@ import { GiftIcon } from "./gift-icon";
 import { PinInputSlots, PinKeypad } from "./pin-pad";
 import { SoftGateModal } from "./soft-gate-modal";
 import { UnwrapGiftModal } from "./unwrap-gift-modal";
-import { RevealStatusCard } from "./status-cards";
 import { BrandFooter } from "./brand-footer";
 import { Button } from "./ui/button";
 import { GlassCard } from "./ui/card";
@@ -104,10 +102,6 @@ export function InboxClient({
   const [animateUnwrap, setAnimateUnwrap] = useState(false);
   const [sharingInvite, setSharingInvite] = useState(false);
   const [sharingReveal, setSharingReveal] = useState(false);
-  const [revealCardState, setRevealCardState] = useState<{
-    gift: Gift;
-    guessedSender: string;
-  } | null>(null);
   const [readyStatusShare, setReadyStatusShare] = useState<{
     blob: Blob;
     previewUrl: string;
@@ -158,7 +152,6 @@ export function InboxClient({
     };
   }, [readyStatusShare]);
 
-  const revealCardRef = useRef<HTMLDivElement | null>(null);
   const celebratedRef = useRef(false);
 
   const revealModeActive = isRealChristmas || devPreviewUnlocked;
@@ -544,52 +537,44 @@ export function InboxClient({
   const handleShareRevealCard = async (gift: Gift, guessedSender: string) => {
     if (sharingReveal) return;
     setSharingReveal(true);
-    setRevealCardState({ gift, guessedSender });
 
     try {
-      // Wait 2 animation frames so React renders the offscreen RevealStatusCard
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      );
-      if (!revealCardRef.current) {
-        throw new Error("Reveal card node missing");
-      }
+      const giftType = (gift.giftType in GIFT_OPTION_MAP
+        ? gift.giftType
+        : "gift") as GiftType;
+      const meta = GIFT_OPTION_MAP[giftType];
 
-      const blob = await renderElementToPngBlob(revealCardRef.current);
+      const blob = await renderRevealStatusPng({
+        displayName: tree.displayName,
+        giftLabel: meta.label,
+        giftEmoji: meta.emoji,
+        message: gift.message,
+        clue: gift.clue,
+        guessedSender,
+      });
+
       const filename = `secret-santa-reveal-${tree.username}.png`;
       const title = "Secret Gift Revealed!";
-      const text = `Look what my Secret Santa sent me! 🎁 Create yours at ${getPublicShareBase()}`;
-
-      // Auto-copy the clickable caption so users can paste it right into WhatsApp Status
-      void copyToClipboard(text);
-
       const outcome = await shareOrDownloadStatusCard({
         blob,
         filename,
         title,
-        text,
       });
 
       if (outcome === "shared") {
-        showToast("Reveal card shared! Paste copied link in caption", {
-          tone: "success",
-        });
+        showToast("Shared! Pick WhatsApp → My Status", { tone: "success" });
         window.setTimeout(() => triggerInstallPrompt(), 600);
-      } else if (outcome === "needs_gesture" || outcome === "downloaded") {
-        openReadyStatusShare({
-          blob,
-          filename,
-          title,
-          text,
-          isVideo: false,
-          alreadyDownloaded: outcome === "downloaded",
+      } else if (outcome === "needs_gesture") {
+        downloadStatusCardBlob(blob, filename);
+        showToast("Reveal Status Card saved!", {
+          description: "Open WhatsApp → My Status to post it.",
+          tone: "gold",
         });
-        if (outcome === "downloaded") {
-          showToast("Reveal Card saved & link copied!", {
-            description: "Post to WhatsApp Status and paste the copied clickable link in the caption.",
-            tone: "gold",
-          });
-        }
+      } else if (outcome === "downloaded") {
+        showToast("Reveal Status Card saved!", {
+          description: "Open WhatsApp → My Status to post it.",
+          tone: "gold",
+        });
       }
     } catch (err) {
       console.error("Reveal card generation failed:", err);
@@ -1185,28 +1170,6 @@ export function InboxClient({
         </div>
       ) : null}
 
-      {/* Offscreen 9:16 html2canvas export template for Reveal Card (540x960 @ 2x = 1080x1920) */}
-      {revealCardState ? (
-        <div
-          aria-hidden="true"
-          style={{
-            position: "fixed",
-            left: -10000,
-            top: 0,
-            pointerEvents: "none",
-            zIndex: -1,
-          }}
-        >
-          <div ref={revealCardRef}>
-            <RevealStatusCard
-              displayName={tree.displayName}
-              username={tree.username}
-              gift={revealCardState.gift}
-              guessedSender={revealCardState.guessedSender}
-            />
-          </div>
-        </div>
-      ) : null}
     </main>
   );
 }
