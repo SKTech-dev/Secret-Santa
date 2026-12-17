@@ -66,43 +66,29 @@ export async function renderElementToPngBlob(
   });
 }
 
-export async function shareOrDownloadStatusCard(params: {
-  blob: Blob;
-  filename: string;
-  title: string;
-  text: string;
-}): Promise<"shared" | "downloaded" | "cancelled"> {
-  const { blob, filename, title, text } = params;
-  const file = new File([blob], filename, { type: "image/png" });
-
-  // Prefer native Web Share API with file attachment on mobile devices
+export function canShareFilesNatively(): boolean {
   if (
-    typeof navigator !== "undefined" &&
-    typeof navigator.share === "function"
+    typeof navigator === "undefined" ||
+    typeof navigator.share !== "function" ||
+    typeof navigator.canShare !== "function"
   ) {
-    try {
-      const canShareFiles =
-        typeof navigator.canShare === "function"
-          ? navigator.canShare({ files: [file] })
-          : false;
-
-      if (canShareFiles) {
-        await navigator.share({
-          files: [file],
-          title,
-          text,
-        });
-        return "shared";
-      }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        return "cancelled";
-      }
-      // Fall back to direct image download
-    }
+    return false;
   }
+  try {
+    const probe = new File([new Uint8Array(1)], "probe.png", {
+      type: "image/png",
+    });
+    return navigator.canShare({ files: [probe] });
+  } catch {
+    return false;
+  }
+}
 
-  // Fallback: trigger PNG download
+export function buildWhatsAppShareUrl(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function downloadStatusCardBlob(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob);
   try {
     const link = document.createElement("a");
@@ -111,8 +97,113 @@ export async function shareOrDownloadStatusCard(params: {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    return "downloaded";
   } finally {
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
   }
+}
+
+async function tryNativeFileShare(params: {
+  blob: Blob;
+  filename: string;
+  title: string;
+  text: string;
+}): Promise<"shared" | "cancelled" | "needs_gesture" | "unsupported"> {
+  if (
+    typeof navigator === "undefined" ||
+    typeof navigator.share !== "function"
+  ) {
+    return "unsupported";
+  }
+
+  const file = new File([params.blob], params.filename, { type: "image/png" });
+  const canShareFn =
+    typeof navigator.canShare === "function"
+      ? navigator.canShare.bind(navigator)
+      : null;
+
+  const fullPayload = {
+    files: [file],
+    title: params.title,
+    text: params.text,
+  };
+  const fileOnlyPayload = { files: [file] };
+
+  let payload: ShareData | null = null;
+  if (canShareFn) {
+    if (canShareFn(fullPayload)) {
+      payload = fullPayload;
+    } else if (canShareFn(fileOnlyPayload)) {
+      payload = fileOnlyPayload;
+    }
+  }
+
+  if (!payload) {
+    return "unsupported";
+  }
+
+  try {
+    await navigator.share(payload);
+    return "shared";
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      return "cancelled";
+    }
+    if (err instanceof DOMException && err.name === "NotAllowedError") {
+      return "needs_gesture";
+    }
+    // Retry file-only if full payload failed on quirky Android/iOS WebViews
+    if (payload === fullPayload && canShareFn?.(fileOnlyPayload)) {
+      try {
+        await navigator.share(fileOnlyPayload);
+        return "shared";
+      } catch (retryErr) {
+        if (retryErr instanceof DOMException && retryErr.name === "AbortError") {
+          return "cancelled";
+        }
+        if (
+          retryErr instanceof DOMException &&
+          retryErr.name === "NotAllowedError"
+        ) {
+          return "needs_gesture";
+        }
+      }
+    }
+    return "unsupported";
+  }
+}
+
+/**
+ * Call directly inside a fresh click handler (zero async work beforehand)
+ * so iOS Safari and Android Chrome never reject with NotAllowedError.
+ */
+export async function shareCachedStatusFile(params: {
+  blob: Blob;
+  filename: string;
+  title: string;
+  text: string;
+}): Promise<"shared" | "cancelled" | "unsupported"> {
+  const result = await tryNativeFileShare(params);
+  if (result === "shared" || result === "cancelled") {
+    return result;
+  }
+  return "unsupported";
+}
+
+export async function shareOrDownloadStatusCard(params: {
+  blob: Blob;
+  filename: string;
+  title: string;
+  text: string;
+}): Promise<"shared" | "downloaded" | "cancelled" | "needs_gesture"> {
+  const nativeResult = await tryNativeFileShare(params);
+  if (
+    nativeResult === "shared" ||
+    nativeResult === "cancelled" ||
+    nativeResult === "needs_gesture"
+  ) {
+    return nativeResult;
+  }
+
+  downloadStatusCardBlob(params.blob, params.filename);
+  return "downloaded";
 }
