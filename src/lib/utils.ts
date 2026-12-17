@@ -18,8 +18,19 @@ export function withBasePath(path: string): string {
   return `${BASE_PATH}${normalized}`;
 }
 
+export function getPublicShareBase(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (configured) {
+    return configured.endsWith(BASE_PATH) ? configured : `${configured}${BASE_PATH}`;
+  }
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}${BASE_PATH}`;
+  }
+  return PUBLIC_SHARE_BASE;
+}
+
 export function getPublicShareUrl(username: string): string {
-  return `${PUBLIC_SHARE_BASE}/${encodeURIComponent(username)}`;
+  return `${getPublicShareBase()}/${encodeURIComponent(username)}`;
 }
 
 export function getPublicShareDisplay(username: string): string {

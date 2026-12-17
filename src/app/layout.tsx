@@ -20,13 +20,38 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
+const siteOrigin = (
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  process.env.URL?.trim() ||
+  process.env.DEPLOY_PRIME_URL?.trim() ||
+  "https://sktech.lk"
+).replace(/\/+$/, "");
+
+const metadataBaseUrl = siteOrigin.endsWith("/santa")
+  ? `${siteOrigin}/`
+  : `${siteOrigin}/santa/`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(metadataBaseUrl),
   title: {
     default: "Secret Santa by S.K.Tech",
     template: "%s | Secret Santa by S.K.Tech",
   },
   description:
     "Create your glowing Christmas tree, invite friends to drop anonymous Secret Santa gifts, and unwrap them together on Christmas Eve!",
+  openGraph: {
+    title: "Secret Santa by S.K.Tech",
+    description:
+      "Be my Secret Santa! Create your glowing Christmas tree & collect anonymous Christmas gifts.",
+    type: "website",
+    siteName: "Secret Santa by S.K.Tech",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Secret Santa by S.K.Tech",
+    description:
+      "Be my Secret Santa! Create your glowing Christmas tree & collect anonymous Christmas gifts.",
+  },
   manifest: "/santa/manifest.json",
   appleWebApp: {
     capable: true,

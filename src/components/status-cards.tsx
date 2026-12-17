@@ -212,7 +212,7 @@ export function InviteStatusCard({
               marginBottom: 12,
             }}
           >
-            Send a Secret Gift &darr;
+            Be My Secret Santa &darr;
           </div>
           <div
             style={{

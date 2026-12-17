@@ -73,9 +73,23 @@ export async function generateMetadata({
   if (!data) {
     return { title: "Tree Not Found" };
   }
+  const title = `${data.tree.displayName}'s Christmas Tree — Be My Secret Santa!`;
+  const description = `Be ${data.tree.displayName}'s Secret Santa! Leave an anonymous Christmas gift and wish before Dec 24 at 11:59 PM.`;
+
   return {
     title: `${data.tree.displayName}'s Christmas Tree`,
-    description: `Be ${data.tree.displayName}'s Secret Santa! Leave an anonymous Christmas gift and wish before Dec 24 at 11:59 PM.`,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      siteName: "Secret Santa by S.K.Tech",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   };
 }
 
