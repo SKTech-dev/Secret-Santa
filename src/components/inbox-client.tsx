@@ -114,6 +114,7 @@ export function InboxClient({
     filename: string;
     title: string;
     text?: string;
+    whatsappCardText?: string;
     isVideo: boolean;
     canNativeShare: boolean;
     alreadyDownloaded: boolean;
@@ -125,6 +126,7 @@ export function InboxClient({
       filename: string;
       title: string;
       text?: string;
+      whatsappCardText?: string;
       isVideo: boolean;
       alreadyDownloaded: boolean;
     }) => {
@@ -339,7 +341,8 @@ export function InboxClient({
     showToast("Inbox locked", { tone: "info" });
   };
 
-  // Share Panel Primary Button 1: Generate clean 9:16 animated snowing WhatsApp Status (no links shown)
+  // Share Panel Primary Button 1: Generate clean 9:16 animated snowing WhatsApp Status (no links on video)
+  // + silently copy clickable link caption & offer 1-tap clickable WhatsApp Link Card option
   const handleShareInviteCard = async () => {
     if (sharingInvite) return;
     setSharingInvite(true);
@@ -349,8 +352,13 @@ export function InboxClient({
         footerText: "Secret Santa by S.K.Tech",
         durationMs: 4000,
       });
+      const shareUrl = getPublicShareUrl(tree.username);
+      const clickableCaption = `🎄 Be my Secret Santa! Tap here 👇 ${shareUrl}`;
       const filename = `secret-santa-${tree.username}-status.${media.extension}`;
       const title = `${tree.displayName}'s Secret Santa`;
+
+      // Silently copy clickable caption so users can paste it if posting the snowing video
+      void copyToClipboard(clickableCaption);
 
       const outcome = await shareOrDownloadStatusCard({
         blob: media.blob,
@@ -359,7 +367,7 @@ export function InboxClient({
       });
 
       if (outcome === "shared") {
-        showToast("Shared! Pick WhatsApp → My Status", {
+        showToast("Shared! Paste the copied link in caption if needed", {
           tone: "success",
         });
         window.setTimeout(() => triggerInstallPrompt(), 550);
@@ -368,6 +376,7 @@ export function InboxClient({
           blob: media.blob,
           filename,
           title,
+          whatsappCardText: clickableCaption,
           isVideo: media.isVideo,
           alreadyDownloaded: outcome === "downloaded",
         });
@@ -377,7 +386,7 @@ export function InboxClient({
               ? "9:16 Snowing Status Video saved!"
               : "9:16 Status Card saved!",
             {
-              description: "Post it straight to your WhatsApp Status.",
+              description: "Post the video (link copied for caption) or share the clickable card below.",
               tone: "gold",
             }
           );
@@ -1120,9 +1129,11 @@ export function InboxClient({
                 </Button>
               ) : null}
 
-              {readyStatusShare.text ? (
+              {readyStatusShare.whatsappCardText || readyStatusShare.text ? (
                 <a
-                  href={buildWhatsAppShareUrl(readyStatusShare.text)}
+                  href={buildWhatsAppShareUrl(
+                    readyStatusShare.whatsappCardText ?? readyStatusShare.text ?? ""
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block w-full"
@@ -1137,7 +1148,7 @@ export function InboxClient({
                     className="w-full"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    Open WhatsApp
+                    Share Clickable Card on WhatsApp
                   </Button>
                 </a>
               ) : null}
