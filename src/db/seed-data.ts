@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db, ensureDbSchema } from "./index";
+import { db } from "./index";
 import { gifts, trees } from "./schema";
 import {
   DEMO_PIN,
@@ -88,7 +88,6 @@ const AMAYA_GIFTS: SeedGift[] = [
 let seedPromise: Promise<void> | null = null;
 
 async function runSeed(): Promise<void> {
-  await ensureDbSchema();
   const existingDemo = await db
     .select({ id: trees.id })
     .from(trees)

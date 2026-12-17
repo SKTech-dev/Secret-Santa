@@ -3,7 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Deploy cleanly under https://sktech.lk/santa
   basePath: "/santa",
-  serverExternalPackages: ["@electric-sql/pglite"],
   images: {
     unoptimized: true,
   },
