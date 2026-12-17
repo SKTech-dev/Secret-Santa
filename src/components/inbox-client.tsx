@@ -59,7 +59,7 @@ import { GiftIcon } from "./gift-icon";
 import { PinInputSlots, PinKeypad } from "./pin-pad";
 import { SoftGateModal } from "./soft-gate-modal";
 import { UnwrapGiftModal } from "./unwrap-gift-modal";
-import { InviteStatusCard, RevealStatusCard } from "./status-cards";
+import { RevealStatusCard } from "./status-cards";
 import { BrandFooter } from "./brand-footer";
 import { Button } from "./ui/button";
 import { GlassCard } from "./ui/card";
@@ -158,7 +158,6 @@ export function InboxClient({
     };
   }, [readyStatusShare]);
 
-  const inviteCardRef = useRef<HTMLDivElement | null>(null);
   const revealCardRef = useRef<HTMLDivElement | null>(null);
   const celebratedRef = useRef(false);
 
@@ -1164,25 +1163,18 @@ export function InboxClient({
         </div>
       ) : null}
 
-      {/* Offscreen 9:16 html2canvas export templates (pure inline styles, 540x960 @ 2x = 1080x1920) */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "fixed",
-          left: -10000,
-          top: 0,
-          pointerEvents: "none",
-          zIndex: -1,
-        }}
-      >
-        <div ref={inviteCardRef}>
-          <InviteStatusCard
-            displayName={tree.displayName}
-            username={tree.username}
-            gifts={gifts}
-          />
-        </div>
-        {revealCardState ? (
+      {/* Offscreen 9:16 html2canvas export template for Reveal Card (540x960 @ 2x = 1080x1920) */}
+      {revealCardState ? (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            left: -10000,
+            top: 0,
+            pointerEvents: "none",
+            zIndex: -1,
+          }}
+        >
           <div ref={revealCardRef}>
             <RevealStatusCard
               displayName={tree.displayName}
@@ -1191,8 +1183,8 @@ export function InboxClient({
               guessedSender={revealCardState.guessedSender}
             />
           </div>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </main>
   );
 }

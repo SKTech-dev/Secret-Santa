@@ -4,7 +4,7 @@ import {
   type GiftType,
   PUBLIC_SHARE_DISPLAY,
 } from "@/lib/constants";
-import type { Gift, PublicGift } from "@/lib/storage";
+import type { Gift } from "@/lib/storage";
 import { GiftIcon } from "./gift-icon";
 
 const CARD_SPARKLES = [
@@ -87,86 +87,6 @@ function CardShell({ children }: { children: React.ReactNode }) {
       ))}
 
       {children}
-    </div>
-  );
-}
-
-/**
- * 9:16 WhatsApp Status Invite Card (540x960, rendered at 2x => 1080x1920 PNG).
- * Strictly pure inline styles (hex/rgba) for 100% reliable html2canvas export.
- */
-export function InviteStatusCard({
-  displayName,
-}: {
-  displayName: string;
-  username: string;
-  gifts: PublicGift[];
-}) {
-  return (
-    <div
-      style={{
-        position: "relative",
-        width: 540,
-        height: 960,
-        overflow: "hidden",
-        backgroundColor: "#071024",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "flex-end",
-        fontFamily:
-          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-      }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/santa/images/status-tree-bg.png"
-        alt={`${displayName}'s Secret Santa tree`}
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-        }}
-      />
-
-      {/* Glowing "Be My Secret Santa" pill button over lower-middle of tree */}
-      <div
-        style={{
-          position: "absolute",
-          top: "61.5%",
-          left: "50%",
-          transform: "translateX(-50%)",
-          padding: "16px 38px 20px",
-          lineHeight: "24px",
-          borderRadius: 9999,
-          background: "linear-gradient(95deg, #f5622c 0%, #dc2626 52%, #b91428 100%)",
-          border: "2.5px solid rgba(253, 230, 138, 0.88)",
-          boxShadow: "0 8px 28px rgba(244, 130, 48, 0.55)",
-          color: "#ffffff",
-          fontSize: 24,
-          fontWeight: 700,
-          whiteSpace: "nowrap",
-        }}
-      >
-        Be My Secret Santa
-      </div>
-
-      {/* Minimal footer branding — no URL/link shown */}
-      <div
-        style={{
-          position: "relative",
-          zIndex: 2,
-          marginBottom: 34,
-          fontSize: 16,
-          fontWeight: 500,
-          color: "rgba(203, 213, 225, 0.78)",
-          letterSpacing: "0.02em",
-        }}
-      >
-        Secret Santa by S.K.Tech
-      </div>
     </div>
   );
 }
