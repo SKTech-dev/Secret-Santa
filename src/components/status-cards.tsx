@@ -184,32 +184,51 @@ export function InviteStatusCard({
         </div>
       </div>
 
-      {/* Bottom CTA & Branding */}
+      {/* Bottom CTA Button Graphic & Branding */}
       <div style={{ width: "100%", textAlign: "center", position: "relative", zIndex: 2 }}>
         <div
           style={{
-            borderRadius: 22,
-            padding: "18px 22px",
-            backgroundColor: "rgba(17, 29, 63, 0.85)",
+            borderRadius: 24,
+            padding: "18px 22px 16px",
+            backgroundColor: "rgba(17, 29, 63, 0.88)",
             border: "1.5px solid rgba(244, 196, 48, 0.48)",
-            marginBottom: 20,
+            marginBottom: 16,
           }}
         >
+          {/* Bold Pill CTA Button Graphic pointing toward WhatsApp Status caption */}
           <div
             style={{
-              fontSize: 13,
+              display: "inline-block",
+              padding: "12px 32px 18px",
+              lineHeight: "20px",
+              borderRadius: 9999,
+              background: "linear-gradient(115deg, #c1121f 0%, #e12b38 55%, #d97706 100%)",
+              border: "1.5px solid rgba(253, 230, 138, 0.75)",
+              boxShadow: "0 10px 24px rgba(193, 18, 31, 0.45)",
+              color: "#ffffff",
+              fontSize: 18,
+              fontWeight: 800,
+              letterSpacing: "0.02em",
+              marginBottom: 12,
+            }}
+          >
+            Send a Secret Gift &darr;
+          </div>
+          <div
+            style={{
+              fontSize: 12,
               fontWeight: 700,
               letterSpacing: "0.1em",
               textTransform: "uppercase",
               color: "#cbd5e1",
-              marginBottom: 6,
+              marginBottom: 5,
             }}
           >
-            Tap the link in my Bio or reply for link
+            Tap the link in caption or Bio
           </div>
           <div
             style={{
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: 800,
               color: "#f4c430",
               wordBreak: "break-word",
@@ -219,8 +238,8 @@ export function InviteStatusCard({
           </div>
           <div
             style={{
-              marginTop: 8,
-              fontSize: 13,
+              marginTop: 7,
+              fontSize: 12,
               color: "#94a3b8",
             }}
           >
@@ -412,21 +431,38 @@ export function RevealStatusCard({
         </div>
       </div>
 
-      {/* Footer Branding */}
+      {/* Footer CTA Button Graphic & Branding */}
       <div style={{ textAlign: "center", position: "relative", zIndex: 2 }}>
+        <div
+          style={{
+            display: "inline-block",
+            padding: "9px 26px 15px",
+            lineHeight: "18px",
+            borderRadius: 9999,
+            background: "linear-gradient(115deg, #c1121f 0%, #e12b38 55%, #d97706 100%)",
+            border: "1.5px solid rgba(253, 230, 138, 0.72)",
+            boxShadow: "0 8px 20px rgba(193, 18, 31, 0.4)",
+            color: "#ffffff",
+            fontSize: 15,
+            fontWeight: 800,
+            marginBottom: 10,
+          }}
+        >
+          Create Your Secret Santa Tree &darr;
+        </div>
         <div
           style={{
             fontSize: 15,
             fontWeight: 700,
             color: "#f4c430",
-            marginBottom: 6,
+            marginBottom: 4,
           }}
         >
           {PUBLIC_SHARE_DISPLAY}/{username}
         </div>
         <div
           style={{
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: 700,
             color: "rgba(253, 230, 138, 0.85)",
             letterSpacing: "0.04em",

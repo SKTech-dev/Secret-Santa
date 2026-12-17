@@ -346,6 +346,9 @@ export function InboxClient({
       const title = `${tree.displayName}'s Secret Santa Tree`;
       const text = `Be my Secret Santa! Send me an anonymous Christmas gift 🎄🎁 ${shareUrl}`;
 
+      // Auto-copy the clickable link caption so users can paste it right into WhatsApp Status
+      void copyToClipboard(text);
+
       const outcome = await shareOrDownloadStatusCard({
         blob,
         filename,
@@ -354,7 +357,7 @@ export function InboxClient({
       });
 
       if (outcome === "shared") {
-        showToast("Shared! Pick WhatsApp → My Status", {
+        showToast("Shared! Paste the copied link in your Status caption", {
           tone: "success",
         });
         window.setTimeout(() => triggerInstallPrompt(), 550);
@@ -367,8 +370,8 @@ export function InboxClient({
           alreadyDownloaded: outcome === "downloaded",
         });
         if (outcome === "downloaded") {
-          showToast("9:16 Status Card saved!", {
-            description: "Upload it to your WhatsApp Status or open WhatsApp below.",
+          showToast("9:16 Status Card saved & link copied!", {
+            description: "Post the image to WhatsApp Status and paste the copied clickable link in the caption.",
             tone: "gold",
           });
         }
@@ -565,6 +568,10 @@ export function InboxClient({
       const filename = `secret-santa-reveal-${tree.username}.png`;
       const title = "Secret Gift Revealed!";
       const text = `Look what my Secret Santa sent me! 🎁 Create yours at https://sktech.lk/santa`;
+
+      // Auto-copy the clickable caption so users can paste it right into WhatsApp Status
+      void copyToClipboard(text);
+
       const outcome = await shareOrDownloadStatusCard({
         blob,
         filename,
@@ -573,7 +580,9 @@ export function InboxClient({
       });
 
       if (outcome === "shared") {
-        showToast("Reveal card shared!", { tone: "success" });
+        showToast("Reveal card shared! Paste copied link in caption", {
+          tone: "success",
+        });
         window.setTimeout(() => triggerInstallPrompt(), 600);
       } else if (outcome === "needs_gesture" || outcome === "downloaded") {
         openReadyStatusShare({
@@ -584,8 +593,8 @@ export function InboxClient({
           alreadyDownloaded: outcome === "downloaded",
         });
         if (outcome === "downloaded") {
-          showToast("Reveal Status Card saved!", {
-            description: "Ready to upload to your WhatsApp Status.",
+          showToast("Reveal Card saved & link copied!", {
+            description: "Post to WhatsApp Status and paste the copied clickable link in the caption.",
             tone: "gold",
           });
         }
@@ -1037,9 +1046,13 @@ export function InboxClient({
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               {readyStatusShare.canNativeShare
-                ? "Tap below, then pick WhatsApp → My Status."
-                : "Your image is saved. Open WhatsApp to post it to My Status or send your link."}
+                ? "Tap below → pick WhatsApp → My Status, then paste the copied clickable link in the caption."
+                : "Your image is saved and clickable link is copied — upload to WhatsApp Status and paste the caption."}
             </p>
+            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-3 py-1 text-[11px] font-semibold text-emerald-200">
+              <Check className="h-3 w-3" />
+              Clickable Status caption copied!
+            </div>
 
             {/* Preview */}
             <div className="mx-auto my-4 w-[176px] overflow-hidden rounded-2xl border border-[#f4c430]/35 shadow-xl">
