@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Delete } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,7 @@ export function PinInputSlots({
   autoFocus = false,
 }: PinInputSlotsProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const [isFocused, setIsFocused] = useState(false);
   const digits = value.replace(/\D/g, "").slice(0, 4);
 
   return (
@@ -51,17 +52,20 @@ export function PinInputSlots({
         disabled={disabled}
         autoFocus={autoFocus}
         aria-label={label}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         onChange={(e) => {
           const next = e.target.value.replace(/\D/g, "").slice(0, 4);
           onChange(next);
         }}
-        className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
       />
       <div className="grid grid-cols-4 gap-3">
         {[0, 1, 2, 3].map((idx) => {
           const char = digits[idx] ?? "";
           const isFilled = Boolean(char);
           const isActive = digits.length === idx;
+          const isSlotFocused = isFocused && !disabled && isActive;
 
           return (
             <div
@@ -70,11 +74,11 @@ export function PinInputSlots({
                 "flex h-14 items-center justify-center rounded-2xl border bg-[#091128]/85 text-xl font-extrabold transition-all duration-150",
                 error
                   ? "border-rose-400/80 shadow-[0_0_16px_rgba(251,113,133,0.35)]"
-                  : isFilled
-                    ? "border-[#f4c430]/75 text-[#fde68a] shadow-[0_0_16px_rgba(244,196,48,0.22)]"
-                    : "border-white/15 text-slate-400",
-                isActive &&
-                  "peer-focus:border-[#f4c430] peer-focus:ring-2 peer-focus:ring-[#f4c430]/35"
+                  : isSlotFocused
+                    ? "border-[#f4c430] bg-[#0e1a3a]/95 text-[#fde68a] ring-2 ring-[#f4c430]/35"
+                    : isFilled
+                      ? "border-[#f4c430]/75 text-[#fde68a] shadow-[0_0_16px_rgba(244,196,48,0.22)]"
+                      : "border-white/15 text-slate-400"
               )}
             >
               {isFilled ? (
@@ -94,6 +98,11 @@ export function PinInputSlots({
                     className="h-3.5 w-3.5 rounded-full bg-[#f4c430] shadow-[0_0_10px_#f4c430]"
                   />
                 )
+              ) : isSlotFocused ? (
+                <span
+                  aria-hidden="true"
+                  className="h-6 w-0.5 animate-pulse rounded-full bg-[#f4c430]"
+                />
               ) : (
                 <span className="h-1.5 w-1.5 rounded-full bg-white/18" />
               )}
