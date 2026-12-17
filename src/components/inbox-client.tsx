@@ -39,6 +39,7 @@ import {
   buildWhatsAppShareUrl,
   canShareFilesNatively,
   downloadStatusCardBlob,
+  renderAnimatedInviteStatus,
   renderElementToPngBlob,
   shareCachedStatusFile,
   shareOrDownloadStatusCard,
@@ -112,7 +113,8 @@ export function InboxClient({
     previewUrl: string;
     filename: string;
     title: string;
-    text: string;
+    text?: string;
+    isVideo: boolean;
     canNativeShare: boolean;
     alreadyDownloaded: boolean;
   } | null>(null);
@@ -122,7 +124,8 @@ export function InboxClient({
       blob: Blob;
       filename: string;
       title: string;
-      text: string;
+      text?: string;
+      isVideo: boolean;
       alreadyDownloaded: boolean;
     }) => {
       const previewUrl = URL.createObjectURL(payload.blob);
@@ -131,7 +134,7 @@ export function InboxClient({
         return {
           ...payload,
           previewUrl,
-          canNativeShare: canShareFilesNatively(),
+          canNativeShare: canShareFilesNatively(payload.blob.type || "image/png"),
         };
       });
     },
@@ -336,50 +339,53 @@ export function InboxClient({
     showToast("Inbox locked", { tone: "info" });
   };
 
-  // Share Panel Primary Button 1: Generate 9:16 WhatsApp Status Card & Share/Save
+  // Share Panel Primary Button 1: Generate clean 9:16 animated snowing WhatsApp Status (no links shown)
   const handleShareInviteCard = async () => {
-    if (sharingInvite || !inviteCardRef.current) return;
+    if (sharingInvite) return;
     setSharingInvite(true);
     try {
-      const blob = await renderElementToPngBlob(inviteCardRef.current);
-      const shareUrl = getPublicShareUrl(tree.username);
-      const filename = `secret-santa-${tree.username}-status.png`;
-      const title = `${tree.displayName}'s Secret Santa Tree`;
-      const text = `Be my Secret Santa! Send me an anonymous Christmas gift 🎄🎁 ${shareUrl}`;
-
-      // Auto-copy the clickable link caption so users can paste it right into WhatsApp Status
-      void copyToClipboard(text);
+      const media = await renderAnimatedInviteStatus({
+        ctaText: "Be My Secret Santa",
+        footerText: "Secret Santa by S.K.Tech",
+        durationMs: 4000,
+      });
+      const filename = `secret-santa-${tree.username}-status.${media.extension}`;
+      const title = `${tree.displayName}'s Secret Santa`;
 
       const outcome = await shareOrDownloadStatusCard({
-        blob,
+        blob: media.blob,
         filename,
         title,
-        text,
       });
 
       if (outcome === "shared") {
-        showToast("Shared! Paste the copied link in your Status caption", {
+        showToast("Shared! Pick WhatsApp → My Status", {
           tone: "success",
         });
         window.setTimeout(() => triggerInstallPrompt(), 550);
       } else if (outcome === "needs_gesture" || outcome === "downloaded") {
         openReadyStatusShare({
-          blob,
+          blob: media.blob,
           filename,
           title,
-          text,
+          isVideo: media.isVideo,
           alreadyDownloaded: outcome === "downloaded",
         });
         if (outcome === "downloaded") {
-          showToast("9:16 Status Card saved & link copied!", {
-            description: "Post the image to WhatsApp Status and paste the copied clickable link in the caption.",
-            tone: "gold",
-          });
+          showToast(
+            media.isVideo
+              ? "9:16 Snowing Status Video saved!"
+              : "9:16 Status Card saved!",
+            {
+              description: "Post it straight to your WhatsApp Status.",
+              tone: "gold",
+            }
+          );
         }
       }
     } catch (err) {
-      console.error("Invite card generation failed:", err);
-      showToast("Could not generate Status Card", {
+      console.error("Invite status generation failed:", err);
+      showToast("Could not generate Status", {
         description: "Please try again in a moment.",
         tone: "error",
       });
@@ -591,6 +597,7 @@ export function InboxClient({
           filename,
           title,
           text,
+          isVideo: false,
           alreadyDownloaded: outcome === "downloaded",
         });
         if (outcome === "downloaded") {
@@ -1043,26 +1050,35 @@ export function InboxClient({
             </button>
 
             <h2 className="font-display text-xl font-bold text-white">
-              Your 9:16 Status Card is Ready!
+              {readyStatusShare.isVideo
+                ? "Your Snowing Status Video is Ready!"
+                : "Your 9:16 Status Card is Ready!"}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               {readyStatusShare.canNativeShare
-                ? "Tap below → pick WhatsApp → My Status, then paste the copied clickable link in the caption."
-                : "Your image is saved and clickable link is copied — upload to WhatsApp Status and paste the caption."}
+                ? "Tap below → pick WhatsApp → My Status to post it."
+                : "Saved to your device — open WhatsApp → Updates → My Status to post."}
             </p>
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-3 py-1 text-[11px] font-semibold text-emerald-200">
-              <Check className="h-3 w-3" />
-              Clickable Status caption copied!
-            </div>
 
-            {/* Preview */}
-            <div className="mx-auto my-4 w-[176px] overflow-hidden rounded-2xl border border-[#f4c430]/35 shadow-xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={readyStatusShare.previewUrl}
-                alt="9:16 WhatsApp Status Card preview"
-                className="aspect-[9/16] w-full object-cover"
-              />
+            {/* Preview (animated video or crisp 9:16 image) */}
+            <div className="mx-auto my-4 w-[184px] overflow-hidden rounded-2xl border border-[#f4c430]/35 shadow-xl">
+              {readyStatusShare.isVideo ? (
+                <video
+                  src={readyStatusShare.previewUrl}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="aspect-[9/16] w-full object-cover"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={readyStatusShare.previewUrl}
+                  alt="9:16 WhatsApp Status preview"
+                  className="aspect-[9/16] w-full object-cover"
+                />
+              )}
             </div>
 
             <div className="space-y-2.5">
@@ -1090,58 +1106,71 @@ export function InboxClient({
                         readyStatusShare.blob,
                         readyStatusShare.filename
                       );
-                      showToast("Saved image to your device!", {
-                        description: "Open WhatsApp → Updates → My Status to upload it.",
+                      showToast("Saved to your device!", {
+                        description: "Open WhatsApp → Updates → My Status to post it.",
                         tone: "gold",
                       });
                     }
                   }}
                 >
                   <Share className="h-4 w-4" />
-                  Share Image to WhatsApp Status
+                  {readyStatusShare.isVideo
+                    ? "Share Video to WhatsApp Status"
+                    : "Share Image to WhatsApp Status"}
                 </Button>
               ) : null}
 
-              <a
-                href={buildWhatsAppShareUrl(readyStatusShare.text)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block w-full"
-                onClick={() => {
-                  window.setTimeout(() => triggerInstallPrompt(), 600);
-                }}
-              >
-                <Button
-                  type="button"
-                  variant={readyStatusShare.canNativeShare ? "emerald" : "festive"}
-                  size={readyStatusShare.canNativeShare ? "default" : "lg"}
-                  className="w-full"
+              {readyStatusShare.text ? (
+                <a
+                  href={buildWhatsAppShareUrl(readyStatusShare.text)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full"
+                  onClick={() => {
+                    window.setTimeout(() => triggerInstallPrompt(), 600);
+                  }}
                 >
-                  <ExternalLink className="h-4 w-4" />
-                  Open WhatsApp with Link
-                </Button>
-              </a>
+                  <Button
+                    type="button"
+                    variant={readyStatusShare.canNativeShare ? "emerald" : "festive"}
+                    size={readyStatusShare.canNativeShare ? "default" : "lg"}
+                    className="w-full"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    Open WhatsApp
+                  </Button>
+                </a>
+              ) : null}
 
               <Button
                 type="button"
-                variant="goldOutline"
-                size="sm"
-                className="h-10 w-full text-xs"
+                variant={readyStatusShare.canNativeShare ? "goldOutline" : "festive"}
+                size={readyStatusShare.canNativeShare ? "sm" : "lg"}
+                className={readyStatusShare.canNativeShare ? "h-10 w-full text-xs" : "w-full"}
                 onClick={() => {
                   downloadStatusCardBlob(
                     readyStatusShare.blob,
                     readyStatusShare.filename
                   );
-                  showToast("9:16 Status Card saved!", {
-                    description: "Upload from your gallery to WhatsApp Status.",
-                    tone: "gold",
-                  });
+                  showToast(
+                    readyStatusShare.isVideo
+                      ? "9:16 Snowing Video saved!"
+                      : "9:16 Status Card saved!",
+                    {
+                      description: "Upload from your gallery to WhatsApp Status.",
+                      tone: "gold",
+                    }
+                  );
                 }}
               >
                 <Download className="h-3.5 w-3.5" />
                 {readyStatusShare.alreadyDownloaded
-                  ? "Save Image Again"
-                  : "Save 9:16 Image to Gallery"}
+                  ? readyStatusShare.isVideo
+                    ? "Save Video Again"
+                    : "Save Image Again"
+                  : readyStatusShare.isVideo
+                    ? "Save 9:16 Snowing Video"
+                    : "Save 9:16 Image to Gallery"}
               </Button>
             </div>
           </div>
