@@ -705,7 +705,7 @@ export function InboxClient({
         </Link>
 
         <span className="truncate text-xs font-bold text-[#fde68a]">
-          @{tree.username}
+          {tree.displayName}
         </span>
 
         <button
@@ -779,7 +779,7 @@ export function InboxClient({
               className="w-full text-[15px]"
             >
               <Share className="h-4.5 w-4.5 shrink-0" />
-              <span>Share to WhatsApp Status &amp; Save</span>
+              <span>Share to WhatsApp Status</span>
             </Button>
 
             {/* Primary Button 2 */}
@@ -805,26 +805,48 @@ export function InboxClient({
           </div>
         </GlassCard>
 
-        {/* Subtle Browser Push Notification Toggle */}
+        {/* Browser Push Notification Radio Toggle */}
         <button
           type="button"
+          role="radio"
+          aria-checked={notifyEnabled}
           onClick={() => void handleToggleNotifications()}
           className={cn(
-            "mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border px-3.5 py-2.5 text-center text-[11px] font-medium transition backdrop-blur-md",
+            "glass-card-subtle mt-3 flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition",
             notifyEnabled
-              ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-200"
-              : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20 hover:bg-white/8 hover:text-white"
+              ? "border-emerald-400/45 bg-emerald-500/12"
+              : "border-white/10 hover:border-white/20"
           )}
         >
-          {notifyEnabled ? (
-            <BellRing className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
-          ) : (
-            <Bell className="h-3.5 w-3.5 shrink-0 text-[#f4c430]" />
-          )}
-          <span>
-            {notifyEnabled
-              ? "Notifications on — alerting you on new gifts & status expiry"
-              : "Notify me when I get a gift & before my status expires"}
+          <div className="flex min-w-0 items-center gap-2.5">
+            {notifyEnabled ? (
+              <BellRing className="h-4 w-4 shrink-0 text-emerald-300" />
+            ) : (
+              <Bell className="h-4 w-4 shrink-0 text-[#f4c430]" />
+            )}
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white">
+                Gift &amp; Status Alerts
+              </p>
+              <p className="text-[10px] text-slate-300">
+                {notifyEnabled
+                  ? "Notifications on — alerting you on new gifts & status expiry"
+                  : "Notify me when I get a gift & before my status expires"}
+              </p>
+            </div>
+          </div>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+              notifyEnabled
+                ? "border-emerald-400 bg-emerald-500/20"
+                : "border-white/35 bg-transparent"
+            )}
+          >
+            {notifyEnabled ? (
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
+            ) : null}
           </span>
         </button>
       </section>
