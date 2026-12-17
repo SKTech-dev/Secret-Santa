@@ -47,6 +47,7 @@ import {
   cn,
   copyToClipboard,
   fireFestiveConfetti,
+  getPublicShareBase,
   getPublicShareDisplay,
   getPublicShareUrl,
   pluralize,
@@ -567,7 +568,7 @@ export function InboxClient({
       const blob = await renderElementToPngBlob(revealCardRef.current);
       const filename = `secret-santa-reveal-${tree.username}.png`;
       const title = "Secret Gift Revealed!";
-      const text = `Look what my Secret Santa sent me! 🎁 Create yours at https://sktech.lk/santa`;
+      const text = `Look what my Secret Santa sent me! 🎁 Create yours at ${getPublicShareBase()}`;
 
       // Auto-copy the clickable caption so users can paste it right into WhatsApp Status
       void copyToClipboard(text);
