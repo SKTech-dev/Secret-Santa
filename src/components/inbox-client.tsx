@@ -342,7 +342,7 @@ export function InboxClient({
   };
 
   // Share Panel Primary Button 1: Generate clean 9:16 animated snowing WhatsApp Status (no links on video)
-  // + silently copy clickable link caption & offer 1-tap clickable WhatsApp Link Card option
+  // Always opens the Ready-to-Share sheet so users can choose between the Snowing Video and Clickable Card.
   const handleShareInviteCard = async () => {
     if (sharingInvite) return;
     setSharingInvite(true);
@@ -360,38 +360,14 @@ export function InboxClient({
       // Silently copy clickable caption so users can paste it if posting the snowing video
       void copyToClipboard(clickableCaption);
 
-      const outcome = await shareOrDownloadStatusCard({
+      openReadyStatusShare({
         blob: media.blob,
         filename,
         title,
+        whatsappCardText: clickableCaption,
+        isVideo: media.isVideo,
+        alreadyDownloaded: false,
       });
-
-      if (outcome === "shared") {
-        showToast("Shared! Paste the copied link in caption if needed", {
-          tone: "success",
-        });
-        window.setTimeout(() => triggerInstallPrompt(), 550);
-      } else if (outcome === "needs_gesture" || outcome === "downloaded") {
-        openReadyStatusShare({
-          blob: media.blob,
-          filename,
-          title,
-          whatsappCardText: clickableCaption,
-          isVideo: media.isVideo,
-          alreadyDownloaded: outcome === "downloaded",
-        });
-        if (outcome === "downloaded") {
-          showToast(
-            media.isVideo
-              ? "9:16 Snowing Status Video saved!"
-              : "9:16 Status Card saved!",
-            {
-              description: "Post the video (link copied for caption) or share the clickable card below.",
-              tone: "gold",
-            }
-          );
-        }
-      }
     } catch (err) {
       console.error("Invite status generation failed:", err);
       showToast("Could not generate Status", {
