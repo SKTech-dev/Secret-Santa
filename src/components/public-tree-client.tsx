@@ -2,6 +2,7 @@
 
 import React, { useCallback, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ExternalLink,
@@ -17,6 +18,7 @@ import {
   SKTECH_FACEBOOK_URL,
 } from "@/lib/constants";
 import {
+  localPrefs,
   storage,
   type PublicGift,
   type PublicTreeData,
@@ -29,7 +31,7 @@ import { SendGiftDrawer } from "./send-gift-drawer";
 import { BrandFooter } from "./brand-footer";
 import { Button } from "./ui/button";
 import { GlassCard } from "./ui/card";
-import { useToast } from "./providers";
+import { usePwaInstall, useToast } from "./providers";
 
 interface FlyingGiftState {
   giftType: GiftType;
@@ -46,7 +48,9 @@ export function PublicTreeClient({
 }: {
   initialData: PublicTreeData;
 }) {
+  const router = useRouter();
   const { showToast } = useToast();
+  const { promptInstallDirect } = usePwaInstall();
   const treeWrapperRef = useRef<HTMLDivElement | null>(null);
 
   const [tree] = useState(initialData.tree);
@@ -132,6 +136,34 @@ export function PublicTreeClient({
         { tone: "error" }
       );
     }
+  };
+
+  const handleCreateOwnTree = async () => {
+    // 1. Trigger native PWA install prompt (or show install guide banner if unavailable)
+    try {
+      await promptInstallDirect();
+    } catch {
+      // Continue smoothly if install prompt is unavailable or dismissed
+    }
+
+    // 2. Request browser notification permission for gift & status alerts
+    if (
+      typeof window !== "undefined" &&
+      "Notification" in window &&
+      Notification.permission === "default"
+    ) {
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission === "granted") {
+          localPrefs.setNotificationsEnabled(true);
+        }
+      } catch {
+        // Ignore in restricted WebViews
+      }
+    }
+
+    // 3. Navigate to Create Tree page
+    router.push("/");
   };
 
   return (
@@ -241,12 +273,16 @@ export function PublicTreeClient({
                 </p>
 
                 <div className="mt-4 space-y-2.5">
-                  <Link href="/" className="block w-full">
-                    <Button variant="festive" size="lg" className="w-full">
-                      <Trees className="h-4.5 w-4.5" />
-                      Create Your Own Secret Santa Tree!
-                    </Button>
-                  </Link>
+                  <Button
+                    type="button"
+                    variant="festive"
+                    size="lg"
+                    onClick={() => void handleCreateOwnTree()}
+                    className="w-full"
+                  >
+                    <Trees className="h-4.5 w-4.5" />
+                    Create Your Own Secret Santa Tree!
+                  </Button>
 
                   <button
                     type="button"

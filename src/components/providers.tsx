@@ -42,6 +42,7 @@ interface ToastContextValue {
 
 interface PwaContextValue {
   triggerInstallPrompt: () => void;
+  promptInstallDirect: () => Promise<void>;
   isStandalone: boolean;
   canPromptNative: boolean;
   isIosSafari: boolean;
@@ -139,6 +140,27 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     setInstallBannerOpen(true);
   }, [isStandalone]);
 
+  const promptInstallDirect = useCallback(async () => {
+    if (isStandalone) return;
+    if (deferredPrompt) {
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        setDeferredPrompt(null);
+        setInstallBannerOpen(false);
+        if (choice.outcome === "accepted") {
+          showToast("Adding Secret Santa to your Home Screen!", {
+            tone: "gold",
+          });
+        }
+      } catch {
+        setInstallBannerOpen(true);
+      }
+      return;
+    }
+    setInstallBannerOpen(true);
+  }, [deferredPrompt, isStandalone, showToast]);
+
   const handleInstallClick = useCallback(async () => {
     if (deferredPrompt) {
       await deferredPrompt.prompt();
@@ -173,6 +195,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <PwaContext.Provider
           value={{
             triggerInstallPrompt,
+            promptInstallDirect,
             isStandalone,
             canPromptNative: Boolean(deferredPrompt),
             isIosSafari,
