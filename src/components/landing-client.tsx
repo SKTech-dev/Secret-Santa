@@ -114,7 +114,7 @@ export function LandingClient({
               className="inline-flex items-center gap-1.5 rounded-full border border-[#f4c430]/35 bg-[#122048]/80 px-3.5 py-1.5 text-xs font-semibold text-[#fde68a] backdrop-blur-md transition hover:border-[#f4c430] hover:bg-[#192b5e]"
             >
               <Lock className="h-3 w-3" />
-              <span>Open my inbox (@{savedUsername})</span>
+              <span>Open my inbox ({savedUsername})</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </motion.div>

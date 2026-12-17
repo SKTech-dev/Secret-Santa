@@ -77,7 +77,8 @@ function UnwrapGiftModalBody({
   const handleShareClick = async () => {
     const trimmed = guess.trim();
     if (trimmed !== (gift.guessedSender ?? "")) {
-      await onSaveGuess(gift.id, trimmed);
+      // Save in the background so we don't expire mobile navigator.share's user gesture
+      void onSaveGuess(gift.id, trimmed);
     }
     await onShareReveal(gift, trimmed);
   };

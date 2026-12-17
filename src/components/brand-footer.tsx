@@ -13,10 +13,8 @@ export function BrandFooter({ className = "" }: { className?: string }) {
           rel="noopener noreferrer"
           className="font-semibold text-[#fde68a] underline decoration-[#f4c430]/40 underline-offset-2 transition hover:text-[#f4c430]"
         >
-          S.K.Tech (sktech.lk)
-        </a>{" "}
-        — Building real-world tech solutions like{" "}
-        <span className="font-medium text-slate-300">ConsultCare</span>.
+          sktech.lk
+        </a>
       </p>
     </footer>
   );

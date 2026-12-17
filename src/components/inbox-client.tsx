@@ -10,8 +10,6 @@ import {
   BellRing,
   Check,
   Copy,
-  Download,
-  ExternalLink,
   Gift as GiftLucide,
   KeyRound,
   Lock,
@@ -19,7 +17,6 @@ import {
   Share,
   Sparkles,
   Unlock,
-  X,
 } from "lucide-react";
 import {
   DEMO_PIN,
@@ -37,18 +34,14 @@ import {
 } from "@/lib/storage";
 import {
   buildWhatsAppShareUrl,
-  canShareFilesNatively,
   downloadStatusCardBlob,
-  renderAnimatedInviteStatus,
-  renderElementToPngBlob,
-  shareCachedStatusFile,
+  renderRevealStatusPng,
   shareOrDownloadStatusCard,
 } from "@/lib/status-card";
 import {
   cn,
   copyToClipboard,
   fireFestiveConfetti,
-  getPublicShareBase,
   getPublicShareDisplay,
   getPublicShareUrl,
   pluralize,
@@ -59,7 +52,6 @@ import { GiftIcon } from "./gift-icon";
 import { PinInputSlots, PinKeypad } from "./pin-pad";
 import { SoftGateModal } from "./soft-gate-modal";
 import { UnwrapGiftModal } from "./unwrap-gift-modal";
-import { InviteStatusCard, RevealStatusCard } from "./status-cards";
 import { BrandFooter } from "./brand-footer";
 import { Button } from "./ui/button";
 import { GlassCard } from "./ui/card";
@@ -102,64 +94,8 @@ export function InboxClient({
   const [pendingGiftForGate, setPendingGiftForGate] = useState<Gift | null>(null);
   const [activeGift, setActiveGift] = useState<Gift | null>(null);
   const [animateUnwrap, setAnimateUnwrap] = useState(false);
-  const [sharingInvite, setSharingInvite] = useState(false);
   const [sharingReveal, setSharingReveal] = useState(false);
-  const [revealCardState, setRevealCardState] = useState<{
-    gift: Gift;
-    guessedSender: string;
-  } | null>(null);
-  const [readyStatusShare, setReadyStatusShare] = useState<{
-    blob: Blob;
-    previewUrl: string;
-    filename: string;
-    title: string;
-    text?: string;
-    whatsappCardText?: string;
-    isVideo: boolean;
-    canNativeShare: boolean;
-    alreadyDownloaded: boolean;
-  } | null>(null);
 
-  const openReadyStatusShare = useCallback(
-    (payload: {
-      blob: Blob;
-      filename: string;
-      title: string;
-      text?: string;
-      whatsappCardText?: string;
-      isVideo: boolean;
-      alreadyDownloaded: boolean;
-    }) => {
-      const previewUrl = URL.createObjectURL(payload.blob);
-      setReadyStatusShare((prev) => {
-        if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-        return {
-          ...payload,
-          previewUrl,
-          canNativeShare: canShareFilesNatively(payload.blob.type || "image/png"),
-        };
-      });
-    },
-    []
-  );
-
-  const closeReadyStatusShare = useCallback(() => {
-    setReadyStatusShare((prev) => {
-      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-      return null;
-    });
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (readyStatusShare?.previewUrl) {
-        URL.revokeObjectURL(readyStatusShare.previewUrl);
-      }
-    };
-  }, [readyStatusShare]);
-
-  const inviteCardRef = useRef<HTMLDivElement | null>(null);
-  const revealCardRef = useRef<HTMLDivElement | null>(null);
   const celebratedRef = useRef(false);
 
   const revealModeActive = isRealChristmas || devPreviewUnlocked;
@@ -341,42 +277,24 @@ export function InboxClient({
     showToast("Inbox locked", { tone: "info" });
   };
 
-  // Share Panel Primary Button 1: Generate clean 9:16 animated snowing WhatsApp Status (no links on video)
-  // Always opens the Ready-to-Share sheet so users can choose between the Snowing Video and Clickable Card.
-  const handleShareInviteCard = async () => {
-    if (sharingInvite) return;
-    setSharingInvite(true);
-    try {
-      const media = await renderAnimatedInviteStatus({
-        ctaText: "Be My Secret Santa",
-        footerText: "Secret Santa by S.K.Tech",
-        durationMs: 4000,
-      });
-      const shareUrl = getPublicShareUrl(tree.username);
-      const clickableCaption = `🎄 Be my Secret Santa! Tap here 👇 ${shareUrl}`;
-      const filename = `secret-santa-${tree.username}-status.${media.extension}`;
-      const title = `${tree.displayName}'s Secret Santa`;
+  // Share Panel Primary Button 1: Open WhatsApp directly with clickable tree status (zero extra popup)
+  const handleShareInviteCard = () => {
+    const shareUrl = getPublicShareUrl(tree.username);
+    const clickableStatusText = [
+      "✨❄️✨❄️✨❄️✨",
+      `🎄 ${tree.displayName}'s Secret Santa Tree 🎄`,
+      "",
+      "Leave me an anonymous Christmas gift & wish 🎁💌",
+      "👇 Tap to hang a gift on my tree 👇",
+      shareUrl,
+      "",
+      "🤫 100% Anonymous • Can I guess who you are?",
+      "❄️ 🎁 ⭐ 🎂 ☕ 🍬 🔔 ❄️",
+    ].join("\n");
 
-      // Silently copy clickable caption so users can paste it if posting the snowing video
-      void copyToClipboard(clickableCaption);
-
-      openReadyStatusShare({
-        blob: media.blob,
-        filename,
-        title,
-        whatsappCardText: clickableCaption,
-        isVideo: media.isVideo,
-        alreadyDownloaded: false,
-      });
-    } catch (err) {
-      console.error("Invite status generation failed:", err);
-      showToast("Could not generate Status", {
-        description: "Please try again in a moment.",
-        tone: "error",
-      });
-    } finally {
-      setSharingInvite(false);
-    }
+    const waUrl = buildWhatsAppShareUrl(clickableStatusText);
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+    window.setTimeout(() => triggerInstallPrompt(), 600);
   };
 
   // Share Panel Primary Button 2: Copy personal link (sktech.lk/santa/[username])
@@ -545,52 +463,44 @@ export function InboxClient({
   const handleShareRevealCard = async (gift: Gift, guessedSender: string) => {
     if (sharingReveal) return;
     setSharingReveal(true);
-    setRevealCardState({ gift, guessedSender });
 
     try {
-      // Wait 2 animation frames so React renders the offscreen RevealStatusCard
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      );
-      if (!revealCardRef.current) {
-        throw new Error("Reveal card node missing");
-      }
+      const giftType = (gift.giftType in GIFT_OPTION_MAP
+        ? gift.giftType
+        : "gift") as GiftType;
+      const meta = GIFT_OPTION_MAP[giftType];
 
-      const blob = await renderElementToPngBlob(revealCardRef.current);
+      const blob = await renderRevealStatusPng({
+        displayName: tree.displayName,
+        giftLabel: meta.label,
+        giftEmoji: meta.emoji,
+        message: gift.message,
+        clue: gift.clue,
+        guessedSender,
+      });
+
       const filename = `secret-santa-reveal-${tree.username}.png`;
       const title = "Secret Gift Revealed!";
-      const text = `Look what my Secret Santa sent me! 🎁 Create yours at ${getPublicShareBase()}`;
-
-      // Auto-copy the clickable caption so users can paste it right into WhatsApp Status
-      void copyToClipboard(text);
-
       const outcome = await shareOrDownloadStatusCard({
         blob,
         filename,
         title,
-        text,
       });
 
       if (outcome === "shared") {
-        showToast("Reveal card shared! Paste copied link in caption", {
-          tone: "success",
-        });
+        showToast("Shared! Pick WhatsApp → My Status", { tone: "success" });
         window.setTimeout(() => triggerInstallPrompt(), 600);
-      } else if (outcome === "needs_gesture" || outcome === "downloaded") {
-        openReadyStatusShare({
-          blob,
-          filename,
-          title,
-          text,
-          isVideo: false,
-          alreadyDownloaded: outcome === "downloaded",
+      } else if (outcome === "needs_gesture") {
+        downloadStatusCardBlob(blob, filename);
+        showToast("Reveal Status Card saved!", {
+          description: "Open WhatsApp → My Status to post it.",
+          tone: "gold",
         });
-        if (outcome === "downloaded") {
-          showToast("Reveal Card saved & link copied!", {
-            description: "Post to WhatsApp Status and paste the copied clickable link in the caption.",
-            tone: "gold",
-          });
-        }
+      } else if (outcome === "downloaded") {
+        showToast("Reveal Status Card saved!", {
+          description: "Open WhatsApp → My Status to post it.",
+          tone: "gold",
+        });
       }
     } catch (err) {
       console.error("Reveal card generation failed:", err);
@@ -706,7 +616,7 @@ export function InboxClient({
         </Link>
 
         <span className="truncate text-xs font-bold text-[#fde68a]">
-          @{tree.username}
+          {tree.displayName}
         </span>
 
         <button
@@ -775,12 +685,11 @@ export function InboxClient({
               type="button"
               variant="festive"
               size="lg"
-              loading={sharingInvite}
-              onClick={() => void handleShareInviteCard()}
+              onClick={handleShareInviteCard}
               className="w-full text-[15px]"
             >
               <Share className="h-4.5 w-4.5 shrink-0" />
-              <span>Share to WhatsApp Status &amp; Save</span>
+              <span>Share to WhatsApp Status</span>
             </Button>
 
             {/* Primary Button 2 */}
@@ -806,26 +715,48 @@ export function InboxClient({
           </div>
         </GlassCard>
 
-        {/* Subtle Browser Push Notification Toggle */}
+        {/* Browser Push Notification Radio Toggle */}
         <button
           type="button"
+          role="radio"
+          aria-checked={notifyEnabled}
           onClick={() => void handleToggleNotifications()}
           className={cn(
-            "mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border px-3.5 py-2.5 text-center text-[11px] font-medium transition backdrop-blur-md",
+            "glass-card-subtle mt-3 flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition",
             notifyEnabled
-              ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-200"
-              : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20 hover:bg-white/8 hover:text-white"
+              ? "border-emerald-400/45 bg-emerald-500/12"
+              : "border-white/10 hover:border-white/20"
           )}
         >
-          {notifyEnabled ? (
-            <BellRing className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
-          ) : (
-            <Bell className="h-3.5 w-3.5 shrink-0 text-[#f4c430]" />
-          )}
-          <span>
-            {notifyEnabled
-              ? "Notifications on — alerting you on new gifts & status expiry"
-              : "Notify me when I get a gift & before my status expires"}
+          <div className="flex min-w-0 items-center gap-2.5">
+            {notifyEnabled ? (
+              <BellRing className="h-4 w-4 shrink-0 text-emerald-300" />
+            ) : (
+              <Bell className="h-4 w-4 shrink-0 text-[#f4c430]" />
+            )}
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white">
+                Gift &amp; Status Alerts
+              </p>
+              <p className="text-[10px] text-slate-300">
+                {notifyEnabled
+                  ? "Notifications on — alerting you on new gifts & status expiry"
+                  : "Notify me when I get a gift & before my status expires"}
+              </p>
+            </div>
+          </div>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+              notifyEnabled
+                ? "border-emerald-400 bg-emerald-500/20"
+                : "border-white/35 bg-transparent"
+            )}
+          >
+            {notifyEnabled ? (
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
+            ) : null}
           </span>
         </button>
       </section>
@@ -1011,188 +942,6 @@ export function InboxClient({
         onSaveGuess={handleSaveGuess}
         onShareReveal={handleShareRevealCard}
       />
-
-      {/* Ready-to-Share WhatsApp Status Sheet (preserves fresh user gesture for native share + wa.me fallback) */}
-      {readyStatusShare ? (
-        <div
-          className="fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Share to WhatsApp Status"
-        >
-          <div
-            onClick={closeReadyStatusShare}
-            className="absolute inset-0 bg-[#040814]/80 backdrop-blur-md"
-          />
-          <div className="glass-card relative z-10 max-h-[92dvh] w-full max-w-[404px] overflow-y-auto rounded-t-[32px] border-[#f4c430]/35 bg-[#0e1a3a]/98 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 text-center sm:rounded-[32px]">
-            <button
-              type="button"
-              onClick={closeReadyStatusShare}
-              aria-label="Close share sheet"
-              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-xl bg-white/8 text-slate-300 hover:bg-white/15 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <h2 className="font-display text-xl font-bold text-white">
-              {readyStatusShare.isVideo
-                ? "Your Snowing Status Video is Ready!"
-                : "Your 9:16 Status Card is Ready!"}
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              {readyStatusShare.canNativeShare
-                ? "Tap below → pick WhatsApp → My Status to post it."
-                : "Saved to your device — open WhatsApp → Updates → My Status to post."}
-            </p>
-
-            {/* Preview (animated video or crisp 9:16 image) */}
-            <div className="mx-auto my-4 w-[184px] overflow-hidden rounded-2xl border border-[#f4c430]/35 shadow-xl">
-              {readyStatusShare.isVideo ? (
-                <video
-                  src={readyStatusShare.previewUrl}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="aspect-[9/16] w-full object-cover"
-                />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={readyStatusShare.previewUrl}
-                  alt="9:16 WhatsApp Status preview"
-                  className="aspect-[9/16] w-full object-cover"
-                />
-              )}
-            </div>
-
-            <div className="space-y-2.5">
-              {readyStatusShare.canNativeShare ? (
-                <Button
-                  type="button"
-                  variant="festive"
-                  size="lg"
-                  className="w-full"
-                  onClick={async () => {
-                    const res = await shareCachedStatusFile({
-                      blob: readyStatusShare.blob,
-                      filename: readyStatusShare.filename,
-                      title: readyStatusShare.title,
-                      text: readyStatusShare.text,
-                    });
-                    if (res === "shared") {
-                      closeReadyStatusShare();
-                      showToast("Shared! Pick WhatsApp → My Status", {
-                        tone: "success",
-                      });
-                      window.setTimeout(() => triggerInstallPrompt(), 550);
-                    } else if (res === "unsupported") {
-                      downloadStatusCardBlob(
-                        readyStatusShare.blob,
-                        readyStatusShare.filename
-                      );
-                      showToast("Saved to your device!", {
-                        description: "Open WhatsApp → Updates → My Status to post it.",
-                        tone: "gold",
-                      });
-                    }
-                  }}
-                >
-                  <Share className="h-4 w-4" />
-                  {readyStatusShare.isVideo
-                    ? "Share Video to WhatsApp Status"
-                    : "Share Image to WhatsApp Status"}
-                </Button>
-              ) : null}
-
-              {readyStatusShare.whatsappCardText || readyStatusShare.text ? (
-                <a
-                  href={buildWhatsAppShareUrl(
-                    readyStatusShare.whatsappCardText ?? readyStatusShare.text ?? ""
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full"
-                  onClick={() => {
-                    window.setTimeout(() => triggerInstallPrompt(), 600);
-                  }}
-                >
-                  <Button
-                    type="button"
-                    variant={readyStatusShare.canNativeShare ? "emerald" : "festive"}
-                    size={readyStatusShare.canNativeShare ? "default" : "lg"}
-                    className="w-full"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    Share Clickable Card on WhatsApp
-                  </Button>
-                </a>
-              ) : null}
-
-              <Button
-                type="button"
-                variant={readyStatusShare.canNativeShare ? "goldOutline" : "festive"}
-                size={readyStatusShare.canNativeShare ? "sm" : "lg"}
-                className={readyStatusShare.canNativeShare ? "h-10 w-full text-xs" : "w-full"}
-                onClick={() => {
-                  downloadStatusCardBlob(
-                    readyStatusShare.blob,
-                    readyStatusShare.filename
-                  );
-                  showToast(
-                    readyStatusShare.isVideo
-                      ? "9:16 Snowing Video saved!"
-                      : "9:16 Status Card saved!",
-                    {
-                      description: "Upload from your gallery to WhatsApp Status.",
-                      tone: "gold",
-                    }
-                  );
-                }}
-              >
-                <Download className="h-3.5 w-3.5" />
-                {readyStatusShare.alreadyDownloaded
-                  ? readyStatusShare.isVideo
-                    ? "Save Video Again"
-                    : "Save Image Again"
-                  : readyStatusShare.isVideo
-                    ? "Save 9:16 Snowing Video"
-                    : "Save 9:16 Image to Gallery"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Offscreen 9:16 html2canvas export templates (pure inline styles, 540x960 @ 2x = 1080x1920) */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "fixed",
-          left: -10000,
-          top: 0,
-          pointerEvents: "none",
-          zIndex: -1,
-        }}
-      >
-        <div ref={inviteCardRef}>
-          <InviteStatusCard
-            displayName={tree.displayName}
-            username={tree.username}
-            gifts={gifts}
-          />
-        </div>
-        {revealCardState ? (
-          <div ref={revealCardRef}>
-            <RevealStatusCard
-              displayName={tree.displayName}
-              username={tree.username}
-              gift={revealCardState.gift}
-              guessedSender={revealCardState.guessedSender}
-            />
-          </div>
-        ) : null}
-      </div>
     </main>
   );
 }
