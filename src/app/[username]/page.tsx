@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -76,6 +77,23 @@ export async function generateMetadata({
   const title = `${data.tree.displayName}'s Christmas Tree — Be My Secret Santa!`;
   const description = `Be ${data.tree.displayName}'s Secret Santa! Leave an anonymous Christmas gift and wish before Dec 24 at 11:59 PM.`;
 
+  // Build absolute og:image URL from the live request host so WhatsApp always
+  // fetches the right domain (Netlify preview, staging, or sktech.lk).
+  const reqHeaders = await headers();
+  const host =
+    reqHeaders.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    reqHeaders.get("host")?.trim();
+  const proto =
+    reqHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  const liveOrigin = host
+    ? `${proto}://${host}`
+    : (
+        process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+        process.env.URL?.trim() ||
+        "https://sktech.lk"
+      ).replace(/\/+$/, "");
+  const ogImageUrl = `${liveOrigin}/santa/${encodeURIComponent(data.tree.username)}/opengraph-image`;
+
   return {
     title: `${data.tree.displayName}'s Christmas Tree`,
     description,
@@ -84,11 +102,21 @@ export async function generateMetadata({
       description,
       type: "website",
       siteName: "Secret Santa by S.K.Tech",
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          type: "image/png",
+          alt: title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      images: [ogImageUrl],
     },
   };
 }
