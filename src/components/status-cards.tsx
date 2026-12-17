@@ -6,8 +6,6 @@ import {
 } from "@/lib/constants";
 import type { Gift, PublicGift } from "@/lib/storage";
 import { GiftIcon } from "./gift-icon";
-import { StaticStatusTreeSvg } from "./christmas-tree";
-import { pluralize } from "@/lib/utils";
 
 const CARD_SPARKLES = [
   { x: 54, y: 88, s: 5, o: 0.7 },
@@ -99,166 +97,77 @@ function CardShell({ children }: { children: React.ReactNode }) {
  */
 export function InviteStatusCard({
   displayName,
-  username,
-  gifts,
 }: {
   displayName: string;
   username: string;
   gifts: PublicGift[];
 }) {
-  const count = gifts.length;
-  const normalizedGifts = gifts.map((g) => ({
-    id: g.id,
-    giftType: (g.giftType in GIFT_OPTION_MAP ? g.giftType : "gift") as GiftType,
-    posX: g.posX,
-    posY: g.posY,
-  }));
-
   return (
-    <CardShell>
-      {/* Top Header */}
-      <div style={{ textAlign: "center", position: "relative", zIndex: 2 }}>
-        <div
-          style={{
-            display: "inline-block",
-            padding: "5px 22px 13px",
-            lineHeight: "18px",
-            borderRadius: 9999,
-            border: "1px solid rgba(244, 196, 48, 0.52)",
-            backgroundColor: "rgba(244, 196, 48, 0.15)",
-            color: "#fde68a",
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: "0.16em",
-            textTransform: "uppercase",
-            marginBottom: 18,
-          }}
-        >
-          CHRISTMAS 2026
-        </div>
-        <h1
-          style={{
-            margin: 0,
-            fontSize: 42,
-            lineHeight: 1.12,
-            fontWeight: 800,
-            color: "#ffffff",
-            fontFamily: 'Georgia, "Times New Roman", serif',
-          }}
-        >
-          {displayName}&rsquo;s Tree
-        </h1>
-        <p
-          style={{
-            margin: "12px auto 0",
-            maxWidth: 400,
-            fontSize: 19,
-            lineHeight: 1.38,
-            color: "#fde68a",
-            fontWeight: 600,
-          }}
-        >
-          Be my Secret Santa! Send me an anonymous gift
-        </p>
+    <div
+      style={{
+        position: "relative",
+        width: 540,
+        height: 960,
+        overflow: "hidden",
+        backgroundColor: "#071024",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        fontFamily:
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/santa/images/status-tree-bg.png"
+        alt={`${displayName}'s Secret Santa tree`}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+        }}
+      />
+
+      {/* Glowing "Be My Secret Santa" pill button over lower-middle of tree */}
+      <div
+        style={{
+          position: "absolute",
+          top: "61.5%",
+          left: "50%",
+          transform: "translateX(-50%)",
+          padding: "16px 38px 20px",
+          lineHeight: "24px",
+          borderRadius: 9999,
+          background: "linear-gradient(95deg, #f5622c 0%, #dc2626 52%, #b91428 100%)",
+          border: "2.5px solid rgba(253, 230, 138, 0.88)",
+          boxShadow: "0 8px 28px rgba(244, 130, 48, 0.55)",
+          color: "#ffffff",
+          fontSize: 24,
+          fontWeight: 700,
+          whiteSpace: "nowrap",
+        }}
+      >
+        Be My Secret Santa
       </div>
 
-      {/* Center Christmas Tree */}
-      <div style={{ position: "relative", zIndex: 2, margin: "8px 0", textAlign: "center" }}>
-        <StaticStatusTreeSvg gifts={normalizedGifts} width={312} />
-        <div
-          style={{
-            margin: "12px auto 0",
-            display: "inline-block",
-            padding: "8px 28px 16px",
-            lineHeight: "20px",
-            borderRadius: 9999,
-            backgroundColor: "rgba(193, 18, 31, 0.92)",
-            border: "1.5px solid rgba(253, 230, 138, 0.55)",
-            color: "#ffffff",
-            fontSize: 16,
-            fontWeight: 700,
-            textAlign: "center",
-          }}
-        >
-          {count} Secret {pluralize(count, "Gift")} Waiting
-        </div>
+      {/* Minimal footer branding — no URL/link shown */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 2,
+          marginBottom: 34,
+          fontSize: 16,
+          fontWeight: 500,
+          color: "rgba(203, 213, 225, 0.78)",
+          letterSpacing: "0.02em",
+        }}
+      >
+        Secret Santa by S.K.Tech
       </div>
-
-      {/* Bottom CTA Button Graphic & Branding */}
-      <div style={{ width: "100%", textAlign: "center", position: "relative", zIndex: 2 }}>
-        <div
-          style={{
-            borderRadius: 24,
-            padding: "18px 22px 16px",
-            backgroundColor: "rgba(17, 29, 63, 0.88)",
-            border: "1.5px solid rgba(244, 196, 48, 0.48)",
-            marginBottom: 16,
-          }}
-        >
-          {/* Bold Pill CTA Button Graphic pointing toward WhatsApp Status caption */}
-          <div
-            style={{
-              display: "inline-block",
-              padding: "12px 32px 18px",
-              lineHeight: "20px",
-              borderRadius: 9999,
-              background: "linear-gradient(115deg, #c1121f 0%, #e12b38 55%, #d97706 100%)",
-              border: "1.5px solid rgba(253, 230, 138, 0.75)",
-              boxShadow: "0 10px 24px rgba(193, 18, 31, 0.45)",
-              color: "#ffffff",
-              fontSize: 18,
-              fontWeight: 800,
-              letterSpacing: "0.02em",
-              marginBottom: 12,
-            }}
-          >
-            Be My Secret Santa &darr;
-          </div>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "#cbd5e1",
-              marginBottom: 5,
-            }}
-          >
-            Tap the link in caption or Bio
-          </div>
-          <div
-            style={{
-              fontSize: 20,
-              fontWeight: 800,
-              color: "#f4c430",
-              wordBreak: "break-word",
-            }}
-          >
-            {PUBLIC_SHARE_DISPLAY}/{username}
-          </div>
-          <div
-            style={{
-              marginTop: 7,
-              fontSize: 12,
-              color: "#94a3b8",
-            }}
-          >
-            100% Anonymous • Unlocks Dec 24 at 11:59 PM
-          </div>
-        </div>
-
-        <div
-          style={{
-            fontSize: 14,
-            fontWeight: 700,
-            color: "rgba(253, 230, 138, 0.86)",
-            letterSpacing: "0.04em",
-          }}
-        >
-          Secret Santa by S.K.Tech
-        </div>
-      </div>
-    </CardShell>
+    </div>
   );
 }
 
